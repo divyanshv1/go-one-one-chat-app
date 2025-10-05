@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Go WebSocket Chat with Usernames</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    #chat { border: 1px solid #ccc; padding: 10px; height: 300px; overflow-y: scroll; background: #fafafa; }
+    .system { color: gray; font-style: italic; }
+    .user { color: black; }
+  </style>
+</head>
+<body>
+  <h2>Go WebSocket Chat</h2>
+  
+  <div>
+    <label>Enter your name: </label>
+    <input id="username" type="text" placeholder="Your name">
+    <button onclick="joinChat()">Join Chat</button>
+  </div>
+
+  <div id="chat"></div>
+
+  <input id="msg" type="text" placeholder="Type a message" disabled>
+  <button onclick="sendMessage()" disabled id="sendBtn">Send</button>
+
+  <script>
+    let ws;
+    let username = "";
+
+    function joinChat() {
+      username = document.getElementById("username").value.trim();
+      if (username === "") {
+        alert("Please enter a name!");
+        return;
+      }
+
+      // Replace YOUR_LAPTOP_IP with your laptop's local IP
+      ws = new WebSocket("ws://YOUR_LAPTOP_IP:8080/ws");
+
+      ws.onopen = () => {
+        // Send username to server as first message
+        ws.send(JSON.stringify({ type: "join", username: username }));
+        document.getElementById("chat").innerHTML += "<p class='system'><b>You joined as " + username + "</b></p>";
+        document.getElementById("msg").disabled = false;
+        document.getElementById("sendBtn").disabled = false;
+      };
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        const chatBox = document.getElementById("chat");
+
+        if (data.type === "system") {
+          chatBox.innerHTML += "<p class='system'>" + data.text + "</p>";
+        } else if (data.type === "message") {
+          chatBox.innerHTML += "<p><b>" + data.username + ":</b> " + data.text + "</p>";
+        }
+
+        chatBox.scrollTop = chatBox.scrollHeight;
+      };
+
+      ws.onclose = () => {
+        document.getElementById("chat").innerHTML += "<p class='system'><b>Connection closed</b></p>";
+      };
+    }
+
+    function sendMessage() {
+      const msg = document.getElementById("msg").value.trim();
+      if (msg !== "") {
+        ws.send(JSON.stringify({ type: "message", username: username, text: msg }));
+        document.getElementById("msg").value = "";
+      }
+    }
+
+    // Allow Enter key to send message
+    document.getElementById("msg").addEventListener("keypress", (e) => {
+      if (e.key === "Enter") sendMessage();
+    });
+  </script>
+</body>
+</html>
